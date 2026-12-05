@@ -50,17 +50,22 @@ https://blog.aotoki.me/<br />
 ```json
 {
   "type": "module",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "private": true,
   "scripts": {
     "dev": "slidev",
-    "build": "slidev build --base /[date]-[event_name]/ --out ../../dist/[date]-[event_name]",
-    "export": "slidev export --per-slide --output ../[date]-[event_name].pdf"
+    "build": "slidev build --base /[date]-[event_slug]/ --out ../../dist/[date]-[event_slug]",
+    "export": "slidev export --per-slide --wait 800 --output ../[date]-[event_slug]-zhtw.pdf"
+  },
+  "devDependencies": {
+    "@aotoki/slidev-theme-terraforming": "catalog:"
   }
 }
 ```
 
-> Use snake_case for folder and file names.
+- `[event_slug]` is a short lowercase identifier of the event (e.g., `coscup`, `rubyjam`, `omarchy`), not the full event name.
+- The theme version comes from the catalog in `pnpm-workspace.yaml`; never hardcode it.
+- `--wait 800` keeps `--per-slide` export from capturing the previous slide's transition.
 
 # Definition
 
@@ -73,12 +78,14 @@ https://blog.aotoki.me/<br />
     <step>1. Use AskUserQuestion tool to prompt the user for the missing information (event name or date).</step>
     <step>2. set event_name and date variables accordingly.</step>
   </condition>
-  <step>4. Identity extra information from description argument if provided.</step>
+  <step>3. Identify extra information from description argument if provided; if it is an event page URL, read it for the talk title and abstract.</step>
   <step>4. Create a folder name by date, e.g., "2025-11-20".</step>
   <step>5. Add a README.md file inside the folder with template content including event name, date, and optional description.</step>
   <step>6. Create a "src" folder inside the presentation folder, e.g., "2025-11-20/src".</step>
   <step>7. Create a "slides.md" file inside the "src" folder use template content for slidev presentations.</step>
   <step>8. Create a "package.json" file inside the "src" folder with default slidev configuration.</step>
+  <step>9. Run `pnpm install` at the root to register the new workspace package in `pnpm-lock.yaml` (CI installs with `--frozen-lockfile`).</step>
+  <step>10. Build the presentation to verify it compiles.</step>
   <return>The path to the newly created presentation folder.</return>
 </procedure>
 
