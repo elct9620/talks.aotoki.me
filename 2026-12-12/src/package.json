@@ -1,0 +1,13 @@
+{
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "slidev",
+    "build": "slidev build --base /2026-12-12-omarchy/ --out ../../dist/2026-12-12-omarchy",
+    "export": "slidev export --per-slide --wait 800 --output ../2026-12-12-omarchy-zhtw.pdf"
+  },
+  "devDependencies": {
+    "@aotoki/slidev-theme-terraforming": "catalog:"
+  }
+}
