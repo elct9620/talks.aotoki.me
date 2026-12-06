@@ -189,10 +189,77 @@ layout: statement
 大多是從 Kernel 著手，像是 eBPF、seccomp、ptrace 攔截處理，microVM 還是需要
 
 ---
+layout: diagram
+---
+
+<Stage column>
+  <Group>
+    <Block name="userspace" color="tamago">Userspace</Block>
+    <Stroke dir="right" label="syscall" :labels="['syscall', 'calls']" />
+    <Block name="kernel" color="tamago">Kernel</Block>
+    <Stroke dir="right" label="calls" :labels="['syscall', 'calls']" hidden />
+    <Block color="tamago" hidden>Driver</Block>
+  </Group>
+
+  <Stroke dir="down" label="asks" :hidden="$clicks < 3" />
+
+  <Group>
+    <Block hidden>Userspace</Block>
+    <Stroke dir="right" label="syscall" :labels="['syscall', 'calls']" hidden />
+    <Block name="supervisor" :hidden="$clicks < 3">Supervisor</Block>
+    <Stroke dir="right" label="relays" :labels="['syscall', 'calls']" :hidden="$clicks < 4" />
+    <Block name="network" :hidden="$clicks < 4">Network</Block>
+  </Group>
+
+  <Focus :steps="[null, 'userspace', 'kernel', ['kernel', 'supervisor'], ['supervisor', 'network'], null]" />
+</Stage>
+
+<Caption>
+  <Line>microVM 通常是 Linux</Line>
+  <Line>使用者發出連線請求</Line>
+  <Line>Kernel 用 seccomp 攔截</Line>
+  <Line>Kernel 轉送到 Supervisor</Line>
+  <Line>Supervisor 發出連線</Line>
+  <Line>讓對外連線受控</Line>
+</Caption>
+
+<!--
+NVIDIA OpenShell 的網路攔截：Agent 發起連線 → Kernel 的 seccomp（user notification）攔下 TCP 連線與 DNS 查詢 → 交給 sandbox 外的 Supervisor 依 host、port、執行檔比對政策（OPA）→ 允許時由 Supervisor 開真正的連線並轉送；容器／VM 層關掉直接網路
+來源：docs.nvidia.com/openshell/latest/about/architecture、docs.nvidia.com/openshell/v0.1.11/security/best-practices.md
+-->
+
+---
 layout: statement
 ---
 
-```ruby {all|1-3|5|6}
+```ruby {all|1-5|7|4,8}
+sandbox.network(:github) do |net|
+  net.endpoint "api.github.com", port: 443
+  net.endpoint "uploads.github.com", port: 443
+  net.policy(:connect) { |conn| conn.host == "api.github.com" }
+end
+
+sandbox.eval('TCPSocket.new("api.github.com", 443)')
+sandbox.eval('TCPSocket.new("uploads.github.com", 443)')
+```
+
+<Caption>
+  <Line>Kobako 也採這個架構</Line>
+  <Line>每個沙盒都能獨立設定規則</Line>
+  <Line>符合條件會放行</Line>
+  <Line>不符合條件則拒絕</Line>
+</Caption>
+
+<!--
+policy(:connect) 收到 Kobako::Network::Connection(host, port, protocol)；host 是腳本指定的名稱，不是解析後的位址（lib/kobako/network.rb 74–76 行）
+回傳 falsy 時，沙盒裡的 TCPSocket.new 拿到 Errno::EACCES（docs/spec/behavior/network.md 342–344 行）
+-->
+
+---
+layout: statement
+---
+
+```ruby {all|1-3|5|2,6}
 sandbox.mount("/data", Bind.new("/srv/shared")) do |path|
   path.start_with?("/data/public/")
 end
@@ -200,6 +267,13 @@ end
 sandbox.eval('File.read("/data/public/a.txt")')
 sandbox.eval('File.read("/data/secret.txt")')
 ```
+
+<Caption>
+  <Line>檔案存取也用相同方式設計</Line>
+  <Line>每個掛載點都能獨立設定規則</Line>
+  <Line>符合條件會放行</Line>
+  <Line>不符合條件則拒絕</Line>
+</Caption>
 
 ---
 layout: diagram
@@ -222,13 +296,19 @@ layout: diagram
 </Stage>
 
 <Caption>
-  <Line>Kobako 參考 Linux 的架構</Line>
+  <Line>Kobako 把 Wasm 運行環境拆分成相同架構</Line>
   <Line>當嘗試在沙盒讀取檔案時</Line>
   <Line>WASI 標準發出 syscall 轉發到 Kernel</Line>
   <Line>Kobako 允許透過安全機制對外確認</Line>
   <Line>通過權限管理後，放行讓驅動處理</Line>
   <Line>讓 Ruby 扮演 Linux Security Module 的角色</Line>
 </Caption>
+
+---
+layout: section
+---
+
+# In-Process 搭配 WebAssembly 的特有問題
 
 ---
 layout: diagram
