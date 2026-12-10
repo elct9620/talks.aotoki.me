@@ -232,9 +232,9 @@ layout: statement
 ---
 
 ```ruby {all|1-5|7|4,8}
-sandbox.network(:github) do |net|
-  net.endpoint "api.github.com", port: 443
-  net.endpoint "uploads.github.com", port: 443
+sandbox.egress(:github) do |net|
+  net.endpoint "api.github.com", port: 443, protocol: :tcp
+  net.endpoint "uploads.github.com", port: 443, protocol: :tcp
   net.policy(:connect) { |conn| conn.host == "api.github.com" }
 end
 
@@ -250,8 +250,8 @@ sandbox.eval('TCPSocket.new("uploads.github.com", 443)')
 </Caption>
 
 <!--
-policy(:connect) 收到 Kobako::Network::Connection(host, port, protocol)；host 是腳本指定的名稱，不是解析後的位址（lib/kobako/network.rb 74–76 行）
-回傳 falsy 時，沙盒裡的 TCPSocket.new 拿到 Errno::EACCES（docs/spec/behavior/network.md 342–344 行）
+policy(:connect) 收到 Kobako::Egress::Connection(host, port, protocol)；host 是腳本指定的名稱，不是解析後的位址
+endpoint 預設 protocol 是 :http，直接開 TCPSocket 要寫 protocol: :tcp；被拒時沙盒裡拿到 Errno::EACCES（kobako 0.34.0 實測）
 -->
 
 ---
