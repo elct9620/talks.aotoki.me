@@ -206,26 +206,25 @@ layout: diagram
   <Group>
     <Block hidden>Userspace</Block>
     <Stroke dir="right" label="syscall" :labels="['syscall', 'calls']" hidden />
-    <Block name="supervisor" :hidden="$clicks < 3">Supervisor</Block>
+    <Block name="proxy" :hidden="$clicks < 3">Proxy</Block>
     <Stroke dir="right" label="relays" :labels="['syscall', 'calls']" :hidden="$clicks < 4" />
     <Block name="network" :hidden="$clicks < 4">Network</Block>
   </Group>
 
-  <Focus :steps="[null, 'userspace', 'kernel', ['kernel', 'supervisor'], ['supervisor', 'network'], null]" />
+  <Focus :steps="[null, 'userspace', 'kernel', ['kernel', 'proxy'], ['proxy', 'network'], null]" />
 </Stage>
 
 <Caption>
   <Line>microVM 通常是 Linux</Line>
   <Line>使用者發出連線請求</Line>
-  <Line>Kernel 用 seccomp 攔截</Line>
-  <Line>Kernel 轉送到 Supervisor</Line>
-  <Line>Supervisor 發出連線</Line>
+  <Line>Kernel 把流量導出 VM</Line>
+  <Line>Host 導向 Proxy</Line>
+  <Line>Proxy 發出連線</Line>
   <Line>讓對外連線受控</Line>
 </Caption>
 
 <!--
-NVIDIA OpenShell 的網路攔截：Agent 發起連線 → Kernel 的 seccomp（user notification）攔下 TCP 連線與 DNS 查詢 → 交給 sandbox 外的 Supervisor 依 host、port、執行檔比對政策（OPA）→ 允許時由 Supervisor 開真正的連線並轉送；容器／VM 層關掉直接網路
-來源：docs.nvidia.com/openshell/latest/about/architecture、docs.nvidia.com/openshell/v0.1.11/security/best-practices.md
+多數 microVM 沙盒的對外連線由 host 端 Proxy 依政策放行
 -->
 
 ---
